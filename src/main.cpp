@@ -30,9 +30,8 @@ int main(int argc, char *argv[])
                      i18nc("@title application name", "Depot"),
                      QStringLiteral(DEPOT_VERSION_STRING),
                      i18nc("@info application summary", "Manage installed Flatpaks, remotes, user data and snapshots"),
-                     KAboutLicense::Custom,
+                     KAboutLicense::MPL_V2,
                      i18nc("@info", "© 2026 Depot contributors"));
-    about.setLicenseText(QStringLiteral("Mozilla Public License 2.0"));
     about.setDesktopFileName(QStringLiteral(DEPOT_APP_ID));
     about.setOrganizationDomain("jedace07.github.io");
     about.setHomepage(QStringLiteral("https://github.com/jedace07/depot"));

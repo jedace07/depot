@@ -120,9 +120,20 @@ QString trash(const QStringList &paths)
         return {};
     }
 
-    // Qt trashes into the sandboxed XDG data folder, while gio goes through the Trash portal
+    // Inside the sandbox, Qt would trash into the sandboxed XDG data folder, and the Trash portal
+    // only takes files opened for writing, so it rejects every folder. Trashing on the host avoids
+    // both, and ~/.var/app has the same path there. gio comes with GLib, which nearly every desktop
+    // ships, with KIO's kioclient as the fallback.
     if (isSandboxed()) {
-        const Result result = run(QStringList{QStringLiteral("gio"), QStringLiteral("trash"), QStringLiteral("--")} + existing, {}, false);
+        static const QString script = QStringLiteral(
+            "if command -v gio >/dev/null 2>&1; then exec gio trash -- \"$@\"; fi\n"
+            "if command -v kioclient >/dev/null 2>&1; then\n"
+            "  for path in \"$@\"; do kioclient --noninteractive move \"$path\" trash:/ || exit 1; done\n"
+            "  exit 0\n"
+            "fi\n"
+            "echo 'Neither gio nor kioclient is installed on the host, so nothing can be moved to the trash' >&2\n"
+            "exit 1\n");
+        const Result result = run(QStringList{QStringLiteral("sh"), QStringLiteral("-c"), script, QStringLiteral("depot-trash")} + existing);
         return result.ok() ? QString() : result.errorText();
     }
 

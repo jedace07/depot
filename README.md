@@ -26,8 +26,9 @@ Long operations run one at a time in a queue, with progress and cancel in the fo
 Depot runs as a Flatpak itself. Every Flatpak operation is a `flatpak` CLI call on the
 host through `flatpak-spawn --host`, so system operations get the usual polkit prompts.
 Exported icons and installation change notifications are read directly from the
-installation folders. User data and snapshots are handled inside the sandbox, with trashing
-done through the Trash portal.
+installation folders. User data and snapshots are handled inside the sandbox. Trashing runs
+on the host with `gio trash` (or KIO's `kioclient` as a fallback), because the Trash portal
+rejects folders.
 
 The code is a C++ backend (`src/*.cpp`) with a QML/Kirigami UI (`src/qml`):
 
