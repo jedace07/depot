@@ -24,6 +24,24 @@
       <li>Search remotes and install apps, or install from .flatpak and .flatpakref files</li>
     </ul>
   </description>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/jedace07/depot/v1.0.0/data/screenshots/packages.png</image>
+      <caption>Installed apps and runtimes, with details of the selected package</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jedace07/depot/v1.0.0/data/screenshots/user-data.png</image>
+      <caption>Disk usage of app data, including leftovers from uninstalled apps</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jedace07/depot/v1.0.0/data/screenshots/install.png</image>
+      <caption>Searching remotes for apps to install</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jedace07/depot/v1.0.0/data/screenshots/remotes.png</image>
+      <caption>Adding a remote from a list of popular ones</caption>
+    </screenshot>
+  </screenshots>
   <launchable type="desktop-id">io.github.jedace07.Depot.desktop</launchable>
   <url type="homepage">https://github.com/jedace07/depot</url>
   <url type="bugtracker">https://github.com/jedace07/depot/issues</url>
@@ -49,7 +67,7 @@
     <binary>depot</binary>
   </provides>
   <releases>
-    <release version="0.1.0" date="2026-12-09">
+    <release version="1.0.0" date="2026-12-09">
       <description>
         <p>First release</p>
       </description>
