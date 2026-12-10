@@ -75,7 +75,6 @@ Kirigami.ApplicationWindow {
                 icon.name: "package-x-generic"
                 pagePool: pagePool
                 page: Qt.resolvedUrl("PackagesPage.qml")
-                checked: true
             },
             Kirigami.PagePoolAction {
                 text: i18nc("@action:button sidebar page", "Remotes")
@@ -104,10 +103,12 @@ Kirigami.ApplicationWindow {
             Kirigami.Action {
                 separator: true
             },
-            Kirigami.Action {
-                text: i18nc("@action:button", "About Depot")
+            // A regular page rather than a layer, since the other actions only switch the stack under any layer
+            Kirigami.PagePoolAction {
+                text: i18nc("@action:button sidebar page", "About Depot")
                 icon.name: "help-about"
-                onTriggered: root.pageStack.layers.push(Qt.resolvedUrl("AboutPage.qml"))
+                pagePool: pagePool
+                page: Qt.resolvedUrl("AboutPage.qml")
             }
         ]
     }
