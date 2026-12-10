@@ -4,6 +4,9 @@
 
 #include <KFormat>
 
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -106,6 +109,36 @@ QStringList flatpak(const QString &subcommand, const QString &installation)
         command << installationFlag(installation);
     }
     return command;
+}
+
+QString hostPath(const QString &path)
+{
+    // Documents show up as /run/user/<uid>/doc/<id>/<name>, or under /run/flatpak/doc in older sandboxes
+    static const QRegularExpression documentPath(QStringLiteral(R"(^/run/(?:user/\d+|flatpak)/doc/([^/]+)/[^/]+(/.*)?$)"));
+    const auto match = documentPath.match(path);
+    if (!isSandboxed() || !match.hasMatch()) {
+        return path;
+    }
+
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Documents"),
+                                                          QStringLiteral("/org/freedesktop/portal/documents"),
+                                                          QStringLiteral("org.freedesktop.portal.Documents"),
+                                                          QStringLiteral("GetHostPaths"));
+    const QString id = match.captured(1);
+    message << QStringList{id};
+    const QDBusMessage reply = QDBusConnection::sessionBus().call(message);
+    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) {
+        return {};
+    }
+
+    QMap<QString, QByteArray> paths;
+    reply.arguments().constFirst().value<QDBusArgument>() >> paths;
+    QByteArray found = paths.value(id);
+    // The portal sends paths as NUL terminated byte strings
+    if (found.endsWith('\0')) {
+        found.chop(1);
+    }
+    return found.isEmpty() ? QString() : QString::fromLocal8Bit(found) + match.captured(2);
 }
 
 QString trash(const QStringList &paths)

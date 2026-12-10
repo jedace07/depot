@@ -63,7 +63,7 @@ QHash<int, QByteArray> UserDataModel::roleNames() const
     };
 }
 
-void UserDataModel::reload(const PackageModel &packages)
+void UserDataModel::reload(const PackageModel &packages, bool remeasure)
 {
     const QDir root(Host::userDataRoot());
     const QStringList folders = root.entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden, QDir::Name | QDir::IgnoreCase);
@@ -94,28 +94,56 @@ void UserDataModel::reload(const PackageModel &packages)
         entries << entry;
     }
 
+    // Sizes measured before are kept, so a reload only measures folders that are new, unless asked
+    // to remeasure everything; even then the old sizes stay shown until the new ones come in
+    QHash<QString, qint64> cache;
+    for (Entry &entry : entries) {
+        entry.size = m_sizes.value(entry.path, -1);
+        if (entry.size >= 0) {
+            cache.insert(entry.path, entry.size);
+        }
+    }
+    m_sizes = std::move(cache);
+
     beginResetModel();
     m_entries = std::move(entries);
     endResetModel();
     Q_EMIT countChanged();
 
     const int generation = ++m_generation;
-    m_pending = int(m_entries.size());
-    Q_EMIT sizesChanged();
-
+    m_pending = 0;
     for (qsizetype row = 0; row < m_entries.size(); ++row) {
-        const QString path = m_entries.at(row).path;
-        QtConcurrent::run(&m_pool, &Host::diskUsage, path).then(this, [this, generation, row, path](qint64 size) {
+        const Entry &entry = m_entries.at(row);
+        if (entry.size >= 0 && !remeasure) {
+            continue;
+        }
+        const bool known = entry.size >= 0;
+        if (!known) {
+            ++m_pending;
+        }
+        const QString path = entry.path;
+        QtConcurrent::run(&m_pool, &Host::diskUsage, path).then(this, [this, generation, row, path, known](qint64 size) {
             if (generation != m_generation || row >= m_entries.size() || m_entries.at(row).path != path) {
                 return;
             }
-            m_entries[row].size = size;
-            const QModelIndex idx = index(int(row));
-            Q_EMIT dataChanged(idx, idx, {SizeRole, SizeTextRole});
-            --m_pending;
+            m_sizes.insert(path, size);
+            if (!known) {
+                --m_pending;
+            }
+            if (m_entries.at(row).size != size) {
+                m_entries[row].size = size;
+                const QModelIndex idx = index(int(row));
+                Q_EMIT dataChanged(idx, idx, {SizeRole, SizeTextRole});
+            }
             Q_EMIT sizesChanged();
         });
     }
+    Q_EMIT sizesChanged();
+}
+
+void UserDataModel::invalidate(const QString &path)
+{
+    m_sizes.remove(path);
 }
 
 qint64 UserDataModel::total(bool installed) const

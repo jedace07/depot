@@ -79,7 +79,8 @@ public:
     void addPendingFiles(const QList<QUrl> &files);
     Q_INVOKABLE void clearPendingFiles();
 
-    Q_INVOKABLE void reload();
+    /// Reloads every installation; `remeasure` also measures all user data again, for a manual refresh
+    Q_INVOKABLE void reload(bool remeasure = false);
 
     // Queries, answering through a JavaScript callback
     /// Calls back with the `flatpak info` fields of a package, keyed in lowercase
@@ -155,6 +156,7 @@ private:
     QList<QUrl> m_pendingFiles;
     bool m_loading = false;
     bool m_reloadQueued = false;
+    bool m_remeasure = false;
     bool m_everLoaded = false;
     QString m_loadError;
 };

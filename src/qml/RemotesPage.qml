@@ -35,7 +35,7 @@ Kirigami.ScrollablePage {
             icon.name: "view-refresh"
             displayHint: Kirigami.DisplayHint.AlwaysHide
             enabled: !Flatpak.loading
-            onTriggered: Flatpak.reload()
+            onTriggered: Flatpak.reload(true)
         }
     ]
 

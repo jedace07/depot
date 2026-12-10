@@ -40,13 +40,17 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    /// Rescans ~/.var/app, matching folders with the installed packages
-    void reload(const PackageModel &packages);
+    /// Rescans ~/.var/app, matching folders with the installed packages. Only folders without a
+    /// known size are measured, unless `remeasure` is set
+    void reload(const PackageModel &packages, bool remeasure = false);
+    /// Forgets the size of a folder whose contents changed, so the next reload measures it
+    void invalidate(const QString &path);
 
     qint64 activeSize() const;
     qint64 leftoverSize() const;
     int activeCount() const;
     int leftoverCount() const;
+    /// Whether some folder has no size yet, so totals would still grow
     bool calculating() const
     {
         return m_pending > 0;
@@ -72,6 +76,7 @@ private:
     qint64 total(bool installed) const;
 
     QList<Entry> m_entries;
+    QHash<QString, qint64> m_sizes;
     QThreadPool m_pool;
     int m_generation = 0;
     int m_pending = 0;

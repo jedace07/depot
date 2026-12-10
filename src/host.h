@@ -45,7 +45,12 @@ QString installationFlag(const QString &installation);
 /// The flatpak CLI with an installation flag already added, e.g. {"flatpak", "uninstall", "--user"}
 QStringList flatpak(const QString &subcommand, const QString &installation = {});
 
-/// Moves files or folders to the trash, using the Trash portal when sandboxed
+/// The real location on the host of a file the sandbox sees through the document portal, such as a
+/// file picked in a file dialog. Other paths come back unchanged, and an empty string means the
+/// portal could not tell
+QString hostPath(const QString &path);
+
+/// Moves files or folders to the trash, on the host when sandboxed
 QString trash(const QStringList &paths);
 
 /// Root folder holding per app user data, ~/.var/app

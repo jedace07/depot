@@ -20,6 +20,7 @@
 #include <QGuiApplication>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStandardPaths>
 #include <QThreadPool>
 #include <QtConcurrentRun>
 
@@ -100,7 +101,9 @@ FlatpakBackend::FlatpakBackend(QObject *parent)
         m_changeTimer.start();
     });
 
-    connect(TaskQueue::instance(), &TaskQueue::reloadNeeded, this, &FlatpakBackend::reload);
+    connect(TaskQueue::instance(), &TaskQueue::reloadNeeded, this, [this] {
+        reload();
+    });
 
     reload();
 }
@@ -166,8 +169,9 @@ void FlatpakBackend::clearPendingFiles()
     Q_EMIT pendingFilesChanged();
 }
 
-void FlatpakBackend::reload()
+void FlatpakBackend::reload(bool remeasure)
 {
+    m_remeasure = m_remeasure || remeasure;
     if (m_loading) {
         m_reloadQueued = true;
         return;
@@ -290,7 +294,8 @@ void FlatpakBackend::applyLoad(LoadResult result)
         Q_EMIT installationsChanged();
         m_packages->setPackages(std::move(result.packages));
         m_remotes->setRemotes(std::move(result.remotes));
-        m_userData->reload(*m_packages);
+        m_userData->reload(*m_packages, m_remeasure);
+        m_remeasure = false;
         m_snapshotApps->reload(*m_packages);
         watchInstallations();
         m_everLoaded = true;
@@ -647,14 +652,43 @@ void FlatpakBackend::installFile(const QUrl &file, const QString &installation)
         return;
     }
 
-    // Files picked through the portal live under /run/user/…/doc, a path the host shares
     Task task;
     task.title = i18nc("@info:status", "Installing %1", file.fileName());
     task.doneMessage = i18nc("@info", "Installed %1", file.fileName());
+
+    // Picked files live on the document portal's FUSE mount under /run/user/…/doc, which only
+    // the user can read. A .flatpakref is read by the CLI as the user, but a bundle installed
+    // system-wide is opened by Flatpak's system helper, running as root, which the mount turns
+    // away. So bundles are installed from their real location, or from a copy when the portal
+    // cannot tell where that is.
+    const QString path = localPath(file);
+    QString source = path;
+    if (kind == QLatin1String("bundle")) {
+        source = Host::hostPath(path);
+        if (source.isEmpty()) {
+            const QString folder = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/bundles");
+            source = folder + QLatin1Char('/') + QFileInfo(path).fileName();
+
+            TaskStep copy;
+            copy.label = i18nc("@info:status", "Preparing the bundle");
+            copy.work = [path, folder, source] {
+                QFile::remove(source);
+                if (!QDir().mkpath(folder) || !QFile::copy(path, source)) {
+                    return i18nc("@info", "Could not copy %1 to %2", path, folder);
+                }
+                return QString();
+            };
+            task.steps << copy;
+            task.finished = [source](bool) {
+                QFile::remove(source);
+            };
+        }
+    }
+
     TaskStep step;
     step.label = i18nc("@info:status", "Installing");
     step.command = Host::flatpak(QStringLiteral("install"), installation)
-        << QStringLiteral("-y") << (kind == QLatin1String("ref") ? QStringLiteral("--from") : QStringLiteral("--bundle")) << localPath(file);
+        << QStringLiteral("-y") << (kind == QLatin1String("ref") ? QStringLiteral("--from") : QStringLiteral("--bundle")) << source;
     step.progress = TaskStep::Progress::Flatpak;
     task.steps << step;
     TaskQueue::instance()->enqueue(std::move(task));
@@ -859,7 +893,8 @@ void FlatpakBackend::applySnapshot(const QString &appId, const QString &archive)
             QDir(dataPath).removeRecursively();
         }
     };
-    task.finished = [this](bool) {
+    task.finished = [this, dataPath](bool) {
+        m_userData->invalidate(dataPath);
         Q_EMIT snapshotsChanged();
     };
     TaskQueue::instance()->enqueue(std::move(task));

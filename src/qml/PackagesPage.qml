@@ -118,7 +118,7 @@ Kirigami.ScrollablePage {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             enabled: !Flatpak.loading
             shortcut: StandardKey.Refresh
-            onTriggered: Flatpak.reload()
+            onTriggered: Flatpak.reload(true)
         },
         Kirigami.Action {
             text: i18nc("@action:button", "Remove Unused Runtimes…")

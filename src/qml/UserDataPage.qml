@@ -56,7 +56,7 @@ Kirigami.ScrollablePage {
             icon.name: "view-refresh"
             displayHint: Kirigami.DisplayHint.AlwaysHide
             enabled: !Flatpak.loading
-            onTriggered: Flatpak.reload()
+            onTriggered: Flatpak.reload(true)
         }
     ]
 
@@ -70,10 +70,11 @@ Kirigami.ScrollablePage {
                 onCurrentIndexChanged: page.setSelectionMode(false)
 
                 QQC2.TabButton {
-                    text: i18nc("@title:tab user data of installed apps, then total size", "Installed Apps (%1)", Flatpak.userData.formatSize(Flatpak.userData.activeSize))
+                    // Totals only show once every folder is measured, rather than visibly counting up
+                    text: Flatpak.userData.calculating ? i18nc("@title:tab user data of installed apps", "Installed Apps") : i18nc("@title:tab user data of installed apps, then total size", "Installed Apps (%1)", Flatpak.userData.formatSize(Flatpak.userData.activeSize))
                 }
                 QQC2.TabButton {
-                    text: i18nc("@title:tab user data of uninstalled apps, then total size", "Leftovers (%1)", Flatpak.userData.formatSize(Flatpak.userData.leftoverSize))
+                    text: Flatpak.userData.calculating ? i18nc("@title:tab user data of uninstalled apps", "Leftovers") : i18nc("@title:tab user data of uninstalled apps, then total size", "Leftovers (%1)", Flatpak.userData.formatSize(Flatpak.userData.leftoverSize))
                 }
             }
 
