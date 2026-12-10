@@ -3,8 +3,8 @@
 # Builds Depot as a Flatpak for each release tag and attaches two files per
 # architecture to the GitHub release:
 #   - depot-<arch>.flatpak: a bundle users can install directly
-#   - depot-linux-<arch>-flatpark.tar.gz: the app's /app tree, which the FlatPark
-#     package downloads and unpacks on the user's machine
+#   - depot-linux-<arch>-flatpark.tar.gz: the executable and licence from that
+#     build, which the FlatPark package downloads and unpacks on the user's machine
 # It then tells FlatPark about the release, so the update is published right away.
 
 name: Release
