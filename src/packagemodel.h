@@ -16,6 +16,8 @@ class PackageModel : public QAbstractListModel
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(int appCount READ appCount NOTIFY countChanged)
     Q_PROPERTY(int runtimeCount READ runtimeCount NOTIFY countChanged)
+    /// The installations that hold at least one package, so the UI only names installations when it matters
+    Q_PROPERTY(QStringList installationsInUse READ installationsInUse NOTIFY countChanged)
 
 public:
     enum Roles {
@@ -61,6 +63,7 @@ public:
     const Package *findRef(const QString &ref, const QString &installation = {}) const;
 
     int appCount() const;
+    QStringList installationsInUse() const;
     int runtimeCount() const;
 
     /// Every role of the package with this key, or an empty map when it is no longer installed

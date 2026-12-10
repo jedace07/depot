@@ -136,6 +136,15 @@ FormCard.FormCardPage {
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }
+        // The facts people look for first, ahead of the full property list further down
+        QQC2.Label {
+            text: page.installed ? [page.pkg.version, page.pkg.branch, page.pkg.sizeText, page.pkg.origin, Flatpak.installationName(page.pkg.installation)].filter(part => part && part.length > 0).join(" · ") : ""
+            color: Kirigami.Theme.disabledTextColor
+            font: Kirigami.Theme.smallFont
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            Layout.fillWidth: true
+        }
     }
 
     Kirigami.InlineMessage {

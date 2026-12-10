@@ -51,7 +51,7 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             text: i18nc("@action:button", "Install from File…")
-            icon.name: "document-open"
+            icon.name: "document-import"
             onTriggered: fileDialog.open()
         }
     ]
@@ -64,10 +64,17 @@ Kirigami.ScrollablePage {
                 spacing: Kirigami.Units.smallSpacing
                 Layout.fillWidth: true
 
+                QQC2.Label {
+                    text: i18nc("@label:listbox installation to install into", "Install to:")
+                }
                 InstallationComboBox {
                     id: installationCombo
                     onActivated: search.clear()
                     Layout.fillWidth: true
+                }
+                QQC2.Label {
+                    text: i18nc("@label:listbox remote to install from", "From:")
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
                 }
                 QQC2.ComboBox {
                     id: remoteCombo
@@ -240,7 +247,7 @@ Kirigami.ScrollablePage {
             Kirigami.Action {
                 id: fileAction
                 text: i18nc("@action:button", "Install from File…")
-                icon.name: "document-open"
+                icon.name: "document-import"
                 onTriggered: fileDialog.open()
             }
         }

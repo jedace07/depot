@@ -240,11 +240,24 @@ Kirigami.ScrollablePage {
             sourceModel: Flatpak.packages
         }
 
+        section.property: filterModel.sortMode === PackageFilterModel.SortBySize || !filterModel.showApps || !filterModel.showRuntimes ? "" : "isRuntime"
+        section.delegate: Kirigami.ListSectionHeader {
+            required property string section
+            width: ListView.view.width
+            text: section === "true" ? i18nc("@title:group", "Runtimes") : i18nc("@title:group", "Apps")
+        }
+
         delegate: PackageDelegate {
             width: ListView.view.width
             selectionMode: page.selectionMode
             selected: page.selection.indexOf(key) >= 0
             onToggleSelected: page.toggle(key)
+            onContextMenuRequested: {
+                contextMenu.packageKey = key;
+                contextMenu.isRuntime = isRuntime;
+                contextMenu.appId = appId;
+                contextMenu.popup();
+            }
             onClicked: {
                 if (page.selectionMode) {
                     page.toggle(key);
@@ -282,6 +295,41 @@ Kirigami.ScrollablePage {
         function onLoaded(): void {
             // Drop selections of packages that are gone
             page.selection = page.selection.filter(key => Object.keys(Flatpak.packages.get(key)).length > 0);
+        }
+    }
+
+    QQC2.Menu {
+        id: contextMenu
+
+        property string packageKey
+        property string appId
+        property bool isRuntime
+
+        QQC2.MenuItem {
+            visible: !contextMenu.isRuntime
+            height: visible ? implicitHeight : 0
+            text: i18nc("@action:inmenu", "Open")
+            icon.name: "media-playback-start"
+            onTriggered: Flatpak.run(contextMenu.packageKey)
+        }
+        QQC2.MenuItem {
+            text: i18nc("@action:inmenu", "Show Details")
+            icon.name: "documentinfo"
+            onTriggered: applicationWindow().showPackage(contextMenu.packageKey, page)
+        }
+        QQC2.MenuItem {
+            text: i18nc("@action:inmenu", "Copy ID")
+            icon.name: "edit-copy"
+            onTriggered: Flatpak.copyToClipboard(contextMenu.appId)
+        }
+        QQC2.MenuSeparator {}
+        QQC2.MenuItem {
+            text: i18nc("@action:inmenu", "Uninstall…")
+            icon.name: "edit-delete"
+            onTriggered: {
+                uninstallDialog.keys = [contextMenu.packageKey];
+                uninstallDialog.open();
+            }
         }
     }
 

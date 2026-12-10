@@ -138,6 +138,17 @@ int PackageModel::appCount() const
     }));
 }
 
+QStringList PackageModel::installationsInUse() const
+{
+    QStringList result;
+    for (const Package &p : m_packages) {
+        if (!result.contains(p.installation)) {
+            result << p.installation;
+        }
+    }
+    return result;
+}
+
 int PackageModel::runtimeCount() const
 {
     return int(m_packages.size()) - appCount();

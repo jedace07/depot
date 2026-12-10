@@ -30,8 +30,14 @@ Delegates.RoundedItemDelegate {
     property bool selected: false
 
     signal toggleSelected()
+    signal contextMenuRequested()
 
     text: name
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: delegate.contextMenuRequested()
+    }
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
@@ -83,7 +89,9 @@ Delegates.RoundedItemDelegate {
             }
         }
 
+        // Nearly every app is on "stable", so only other branches are worth pointing out
         QQC2.Label {
+            visible: delegate.isRuntime || delegate.branch !== "stable"
             text: delegate.branch
             color: Kirigami.Theme.disabledTextColor
             font: Kirigami.Theme.smallFont
@@ -93,6 +101,7 @@ Delegates.RoundedItemDelegate {
         }
 
         QQC2.Label {
+            visible: Flatpak.packages.installationsInUse.length > 1
             text: Flatpak.installationName(delegate.installation)
             color: Kirigami.Theme.disabledTextColor
             font: Kirigami.Theme.smallFont

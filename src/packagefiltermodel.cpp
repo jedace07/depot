@@ -170,7 +170,14 @@ bool PackageFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sour
 
 bool PackageFilterModel::lessThan(const QModelIndex &left, const QModelIndex &right) const
 {
-    if (m_sortMode == SortBySize) {
+    // Apps come before runtimes so the list can show them as two sections, except when sorting by
+    // size, where the biggest packages of either kind should come first
+    if (m_sortMode != SortBySize) {
+        const bool leftRuntime = left.data(PackageModel::IsRuntimeRole).toBool();
+        if (leftRuntime != right.data(PackageModel::IsRuntimeRole).toBool()) {
+            return !leftRuntime;
+        }
+    } else {
         const auto l = left.data(PackageModel::SizeRole).toLongLong();
         const auto r = right.data(PackageModel::SizeRole).toLongLong();
         if (l != r) {

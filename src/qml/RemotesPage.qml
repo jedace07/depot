@@ -6,14 +6,11 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigami.delegates as KD
 import org.kde.kirigamiaddons.delegates as Delegates
-import org.kde.kitemmodels as KItemModels
 import io.github.jedace07.depot
 
 /// The remotes of every installation
 Kirigami.ScrollablePage {
     id: page
-
-    property bool showDisabled: true
 
     title: i18nc("@title:window", "Remotes")
 
@@ -22,13 +19,6 @@ Kirigami.ScrollablePage {
             text: i18nc("@action:button", "Add Remote…")
             icon.name: "list-add"
             onTriggered: addDialog.open()
-        },
-        Kirigami.Action {
-            text: i18nc("@option:check", "Show Disabled")
-            icon.name: "view-hidden"
-            checkable: true
-            checked: page.showDisabled
-            onToggled: page.showDisabled = checked
         },
         Kirigami.Action {
             text: i18nc("@action:button", "Refresh")
@@ -44,11 +34,7 @@ Kirigami.ScrollablePage {
 
         currentIndex: -1
 
-        model: KItemModels.KSortFilterProxyModel {
-            id: proxy
-            sourceModel: Flatpak.remotes
-            filterRowCallback: (row, parent) => page.showDisabled || !sourceModel.data(sourceModel.index(row, 0, parent), RemoteModel.DisabledRole)
-        }
+        model: Flatpak.remotes
 
         section.property: "installation"
         section.delegate: Kirigami.ListSectionHeader {
@@ -71,7 +57,17 @@ Kirigami.ScrollablePage {
 
             width: ListView.view.width
             text: title
-            onClicked: menu.popup()
+            // Clicking shows what the remote provides; the switch and menu hold everything else
+            onClicked: {
+                if (packages > 0) {
+                    applicationWindow().showPackagesFrom(name);
+                }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: menu.popup()
+            }
 
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
@@ -85,35 +81,34 @@ Kirigami.ScrollablePage {
 
                 KD.TitleSubtitle {
                     title: delegate.title === delegate.name ? delegate.title : i18nc("@info remote title, then its name", "%1 (%2)", delegate.title, delegate.name)
-                    subtitle: delegate.comment.length > 0 ? delegate.comment : delegate.url
+                    subtitle: {
+                        const parts = [];
+                        if (delegate.noGpgVerify) {
+                            parts.push(i18nc("@info remote without GPG verification", "Signatures not verified"));
+                        }
+                        parts.push(delegate.comment.length > 0 ? delegate.comment : delegate.url);
+                        return parts.filter(part => part.length > 0).join(" · ");
+                    }
                     selected: delegate.down
                     opacity: delegate.disabled ? 0.6 : 1
                     Layout.fillWidth: true
-                }
-
-                Kirigami.Chip {
-                    visible: delegate.disabled
-                    text: i18nc("@info remote state", "Disabled")
-                    closable: false
-                    checkable: false
-                }
-
-                Kirigami.Icon {
-                    visible: delegate.noGpgVerify
-                    source: "security-low"
-                    implicitWidth: Kirigami.Units.iconSizes.small
-                    implicitHeight: Kirigami.Units.iconSizes.small
-                    QQC2.ToolTip.text: i18nc("@info:tooltip", "Signatures are not verified for this remote")
-                    QQC2.ToolTip.visible: gpgHover.hovered
-                    HoverHandler {
-                        id: gpgHover
-                    }
                 }
 
                 QQC2.Label {
                     text: i18ncp("@info installed packages from a remote", "%1 package", "%1 packages", delegate.packages)
                     color: Kirigami.Theme.disabledTextColor
                     font: Kirigami.Theme.smallFont
+                }
+
+                // Flipped right away; the reload after the task brings the real state back if it fails
+                QQC2.Switch {
+                    checked: !delegate.disabled
+                    onToggled: Flatpak.setRemoteEnabled(delegate.installation, delegate.name, checked)
+
+                    Accessible.name: checked ? i18nc("@action:button", "Disable %1", delegate.title) : i18nc("@action:button", "Enable %1", delegate.title)
+                    QQC2.ToolTip.text: checked ? i18nc("@info:tooltip", "Enabled") : i18nc("@info:tooltip", "Disabled")
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
 
                 QQC2.ToolButton {
@@ -127,11 +122,6 @@ Kirigami.ScrollablePage {
             QQC2.Menu {
                 id: menu
 
-                QQC2.MenuItem {
-                    text: delegate.disabled ? i18nc("@action:inmenu", "Enable") : i18nc("@action:inmenu", "Disable")
-                    icon.name: delegate.disabled ? "checkmark" : "dialog-cancel"
-                    onTriggered: Flatpak.setRemoteEnabled(delegate.installation, delegate.name, delegate.disabled)
-                }
                 QQC2.MenuItem {
                     text: i18nc("@action:inmenu", "Show Installed Packages")
                     icon.name: "view-list-details"
@@ -177,8 +167,6 @@ Kirigami.ScrollablePage {
             }
         }
     }
-
-    onShowDisabledChanged: proxy.invalidateFilter()
 
     AddRemoteDialog {
         id: addDialog
