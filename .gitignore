@@ -1,0 +1,8 @@
+/build/
+/build-*/
+/.flatpak-builder/
+/flatpak-build/
+/flatpak-repo/
+*.flatpak
+.cache/
+compile_commands.json
