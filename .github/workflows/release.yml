@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: CC0-1.0
+#
+# Builds Depot as a Flatpak for each release tag and attaches two files per
+# architecture to the GitHub release:
+#   - depot-<arch>.flatpak: a bundle users can install directly
+#   - depot-linux-<arch>-flatpark.tar.gz: the app's /app tree, which the FlatPark
+#     package downloads and unpacks on the user's machine
+# It then tells FlatPark about the release, so the update is published right away.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and release
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  APP_ID: io.github.jedace07.Depot
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Build
+        run: |
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --disable-rofiles-fuse --install-deps-from=flathub --force-clean \
+            --repo=flatpak-repo flatpak-build flatpak/$APP_ID.yml
+
+      - name: Package
+        run: |
+          # The binary has its QML compiled in and links only against the KDE
+          # runtime, so the archive needs nothing but the binary and the licence.
+          # Root ownership, so a system-wide install can unpack it without chown.
+          tar --owner=0 --group=0 --numeric-owner -C flatpak-build/files \
+            -czf depot-linux-${{ matrix.arch }}-flatpark.tar.gz bin share/licenses
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            flatpak-repo depot-${{ matrix.arch }}.flatpak $APP_ID
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: depot-${{ matrix.arch }}
+          path: |
+            depot-linux-${{ matrix.arch }}-flatpark.tar.gz
+            depot-${{ matrix.arch }}.flatpak
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber depot-*
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "Depot ${TAG#v}" --generate-notes depot-*
+          fi
+
+  flatpark:
+    needs: release
+    runs-on: ubuntu-latest
+    # A FlatPark hiccup should never fail the release.
+    continue-on-error: true
+    steps:
+      - uses: flatpark/publish-action@v1
+        with:
+          app-id: ${{ env.APP_ID }}
+          tag: ${{ env.TAG }}
