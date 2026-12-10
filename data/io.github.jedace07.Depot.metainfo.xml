@@ -28,6 +28,10 @@
   <url type="homepage">https://github.com/jedace07/depot</url>
   <url type="bugtracker">https://github.com/jedace07/depot/issues</url>
   <url type="vcs-browser">https://github.com/jedace07/depot</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#9fd3f2</color>
+    <color type="primary" scheme_preference="dark">#1b4f7a</color>
+  </branding>
   <content_rating type="oars-1.1"/>
   <categories>
     <category>System</category>
