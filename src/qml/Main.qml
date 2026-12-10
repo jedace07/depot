@@ -24,6 +24,14 @@ Kirigami.ApplicationWindow {
         pageStack.push(Qt.resolvedUrl("PropertiesPage.qml"), { packageKey: key });
     }
 
+    /// Removes a page pushed beside a list, along with any pages after it
+    function closePage(page: var): void {
+        const index = page.Kirigami.ColumnView.index;
+        if (index > 0) {
+            pageStack.pop(pageStack.get(index - 1));
+        }
+    }
+
     /// Switches to the packages page, showing only packages from one remote
     function showPackagesFrom(remote: string): void {
         packagesAction.trigger();

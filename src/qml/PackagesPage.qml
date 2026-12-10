@@ -12,6 +12,18 @@ Kirigami.ScrollablePage {
 
     property bool selectionMode: false
     property var selection: []
+    /// The package whose details are open beside the list
+    property string openKey
+
+    function openDetails(key: string): void {
+        // Clicking the open package again closes its details
+        if (key === openKey && applicationWindow().pageStack.depth > 1) {
+            applicationWindow().closePage(applicationWindow().pageStack.get(1));
+            return;
+        }
+        applicationWindow().showPackage(key, page);
+        openKey = key;
+    }
 
     function toggle(key: string): void {
         const next = selection.slice();
@@ -251,6 +263,7 @@ Kirigami.ScrollablePage {
             width: ListView.view.width
             selectionMode: page.selectionMode
             selected: page.selection.indexOf(key) >= 0
+            highlighted: !page.selectionMode && key === page.openKey
             onToggleSelected: page.toggle(key)
             onContextMenuRequested: {
                 contextMenu.packageKey = key;
@@ -263,8 +276,7 @@ Kirigami.ScrollablePage {
                     page.toggle(key);
                     return;
                 }
-                listView.currentIndex = index;
-                applicationWindow().showPackage(key, page);
+                page.openDetails(key);
             }
         }
 
@@ -286,6 +298,15 @@ Kirigami.ScrollablePage {
                 text: i18nc("@action:button", "Reset Filters")
                 icon.name: "edit-clear-all"
                 onTriggered: filterModel.resetFilters()
+            }
+        }
+    }
+
+    Connections {
+        target: applicationWindow().pageStack
+        function onDepthChanged(): void {
+            if (applicationWindow().pageStack.depth <= 1) {
+                page.openKey = "";
             }
         }
     }
@@ -315,7 +336,7 @@ Kirigami.ScrollablePage {
         QQC2.MenuItem {
             text: i18nc("@action:inmenu", "Show Details")
             icon.name: "documentinfo"
-            onTriggered: applicationWindow().showPackage(contextMenu.packageKey, page)
+            onTriggered: page.openDetails(contextMenu.packageKey)
         }
         QQC2.MenuItem {
             text: i18nc("@action:inmenu", "Copy ID")

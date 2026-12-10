@@ -34,12 +34,22 @@ Kirigami.ScrollablePage {
         });
     }
 
-    actions: Kirigami.Action {
-        text: i18nc("@action:button", "Apply")
-        icon.name: "dialog-ok-apply"
-        enabled: page.selectedCommit.length > 0 && page.selectedCommit !== page.currentCommit
-        onTriggered: confirmDialog.open()
-    }
+    actions: [
+        Kirigami.Action {
+            text: i18nc("@action:button", "Apply")
+            icon.name: "dialog-ok-apply"
+            enabled: page.selectedCommit.length > 0 && page.selectedCommit !== page.currentCommit
+            onTriggered: confirmDialog.open()
+        },
+        Kirigami.Action {
+            // Side by side columns have no back button, so detail pages close themselves
+            text: i18nc("@action:button close this page", "Close")
+            icon.name: "window-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            visible: applicationWindow().pageStack.wideMode
+            onTriggered: applicationWindow().closePage(page)
+        }
+    ]
 
     header: QQC2.Control {
         padding: Kirigami.Units.largeSpacing

@@ -43,7 +43,21 @@ FormCard.FormCardPage {
 
     title: installed ? pkg.name : i18nc("@title:window", "Package")
 
-    Component.onCompleted: refresh()
+    property bool wasInstalled: false
+
+    Component.onCompleted: {
+        refresh();
+        wasInstalled = installed;
+    }
+
+    // Once the package is uninstalled there is nothing left to show
+    onInstalledChanged: {
+        if (installed) {
+            wasInstalled = true;
+        } else if (wasInstalled) {
+            applicationWindow().closePage(page);
+        }
+    }
 
     Connections {
         target: Flatpak
@@ -53,6 +67,14 @@ FormCard.FormCardPage {
     }
 
     actions: [
+        Kirigami.Action {
+            // Side by side columns have no back button, so detail pages close themselves
+            text: i18nc("@action:button close this page", "Close")
+            icon.name: "window-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            visible: applicationWindow().pageStack.wideMode
+            onTriggered: applicationWindow().closePage(page)
+        },
         Kirigami.Action {
             text: i18nc("@action:button", "Open")
             icon.name: "media-playback-start"

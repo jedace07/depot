@@ -15,6 +15,8 @@ Kirigami.ScrollablePage {
 
     property bool selectionMode: false
     property var selection: []
+    /// The app whose snapshots are open beside the list
+    property string openAppId
 
     function toggle(appId: string): void {
         const next = selection.slice();
@@ -119,17 +121,24 @@ Kirigami.ScrollablePage {
 
             width: ListView.view.width
             text: name
+            highlighted: !page.selectionMode && appId === page.openAppId
             enabled: !page.selectionMode || hasData
             onClicked: {
                 if (page.selectionMode) {
                     page.toggle(appId);
                     return;
                 }
-                applicationWindow().pageStack.pop(page);
-                applicationWindow().pageStack.push(Qt.resolvedUrl("SnapshotListPage.qml"), {
+                const stack = applicationWindow().pageStack;
+                if (appId === page.openAppId && stack.depth > 1) {
+                    applicationWindow().closePage(stack.get(1));
+                    return;
+                }
+                stack.pop(page);
+                stack.push(Qt.resolvedUrl("SnapshotListPage.qml"), {
                     appId: appId,
                     appName: name
                 });
+                page.openAppId = appId;
             }
 
             contentItem: RowLayout {
@@ -171,6 +180,15 @@ Kirigami.ScrollablePage {
             icon.name: "document-save-all"
             text: searchField.text.length > 0 ? i18nc("@info:placeholder", "No matching apps") : i18nc("@info:placeholder", "Nothing to snapshot")
             explanation: searchField.text.length > 0 ? "" : i18nc("@info", "Apps show up here once they have user data or snapshots.")
+        }
+    }
+
+    Connections {
+        target: applicationWindow().pageStack
+        function onDepthChanged(): void {
+            if (applicationWindow().pageStack.depth <= 1) {
+                page.openAppId = "";
+            }
         }
     }
 
