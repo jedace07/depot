@@ -50,7 +50,8 @@ QStringList flatpak(const QString &subcommand, const QString &installation = {})
 /// portal could not tell
 QString hostPath(const QString &path);
 
-/// Moves files or folders to the trash, on the host when sandboxed
+/// Moves files or folders to the trash, through the Trash portal when sandboxed. Missing paths are
+/// skipped, and the result holds one line per path that could not be trashed
 QString trash(const QStringList &paths);
 
 /// Root folder holding per app user data, ~/.var/app

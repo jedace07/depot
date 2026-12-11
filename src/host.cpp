@@ -3,17 +3,23 @@
 #include "host.h"
 
 #include <KFormat>
+#include <KLocalizedString>
 
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusUnixFileDescriptor>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QScopeGuard>
 
 #include <filesystem>
+
+#include <fcntl.h>
+#include <unistd.h>
 
 namespace Host
 {
@@ -141,37 +147,53 @@ QString hostPath(const QString &path)
     return found.isEmpty() ? QString() : QString::fromLocal8Bit(found) + match.captured(2);
 }
 
+namespace
+{
+// Trashes one file or folder through the Trash portal, which only trashes what the sandbox can write
+// to. Folders can't be opened for writing, so it gets an O_PATH fd and checks write access itself
+QString trashWithPortal(const QString &path)
+{
+    const int fd = ::open(QFile::encodeName(path).constData(), O_PATH | O_CLOEXEC);
+    if (fd < 0) {
+        return QStringLiteral("%1: %2").arg(path, qt_error_string(errno));
+    }
+    // The D-Bus message holds its own duplicate of the fd
+    const auto closeFd = qScopeGuard([fd] {
+        ::close(fd);
+    });
+
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Desktop"),
+                                                          QStringLiteral("/org/freedesktop/portal/desktop"),
+                                                          QStringLiteral("org.freedesktop.portal.Trash"),
+                                                          QStringLiteral("TrashFile"));
+    message << QVariant::fromValue(QDBusUnixFileDescriptor(fd));
+    const QDBusMessage reply = QDBusConnection::sessionBus().call(message);
+    if (reply.type() != QDBusMessage::ReplyMessage) {
+        return QStringLiteral("%1: %2").arg(path, reply.errorMessage());
+    }
+    // The portal answers 1 on success and 0 on any failure, without saying why
+    if (reply.arguments().value(0).toUInt() != 1) {
+        return i18nc("@info", "The trash portal could not move %1 to the trash", path);
+    }
+    return {};
+}
+}
+
 QString trash(const QStringList &paths)
 {
-    QStringList existing;
-    for (const QString &path : paths) {
-        if (QFileInfo::exists(path)) {
-            existing << path;
-        }
-    }
-    if (existing.isEmpty()) {
-        return {};
-    }
-
-    // Inside the sandbox, Qt would trash into the sandboxed XDG data folder, and the Trash portal
-    // only takes files opened for writing, so it rejects every folder. Trashing on the host avoids
-    // both, and ~/.var/app has the same path there. gio comes with GLib, which nearly every desktop
-    // ships, with KIO's kioclient as the fallback.
-    if (isSandboxed()) {
-        static const QString script = QStringLiteral(
-            "if command -v gio >/dev/null 2>&1; then exec gio trash -- \"$@\"; fi\n"
-            "if command -v kioclient >/dev/null 2>&1; then\n"
-            "  for path in \"$@\"; do kioclient --noninteractive move \"$path\" trash:/ || exit 1; done\n"
-            "  exit 0\n"
-            "fi\n"
-            "echo 'Neither gio nor kioclient is installed on the host, so nothing can be moved to the trash' >&2\n"
-            "exit 1\n");
-        const Result result = run(QStringList{QStringLiteral("sh"), QStringLiteral("-c"), script, QStringLiteral("depot-trash")} + existing);
-        return result.ok() ? QString() : result.errorText();
-    }
-
     QStringList errors;
-    for (const QString &path : existing) {
+    for (const QString &path : paths) {
+        if (!QFileInfo::exists(path)) {
+            continue;
+        }
+        // Inside the sandbox, Qt would trash into the sandboxed XDG data folder instead of the host's trash
+        if (isSandboxed()) {
+            const QString error = trashWithPortal(path);
+            if (!error.isEmpty()) {
+                errors << error;
+            }
+            continue;
+        }
         QFile file(path);
         if (!file.moveToTrash()) {
             errors << QStringLiteral("%1: %2").arg(path, file.errorString());
