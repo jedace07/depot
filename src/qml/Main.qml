@@ -52,6 +52,10 @@ Kirigami.ApplicationWindow {
         installFileDialog.open();
     }
 
+    /// Whether the sidebar fits beside a page. Kirigami's wideScreen counts the sidebar's own width,
+    /// which changes with this, so basing the sidebar on wideScreen makes a binding loop
+    readonly property bool sidebarFits: width >= pageStack.defaultColumnWidth + Kirigami.Units.gridUnit * 12
+
     Kirigami.PagePool {
         id: pagePool
     }
@@ -60,11 +64,19 @@ Kirigami.ApplicationWindow {
         id: drawer
 
         isMenu: false
-        modal: !root.wideScreen
+        modal: !root.sidebarFits
         collapsible: true
-        collapsed: !root.wideScreen
         showHeaderWhenCollapsed: true
         width: collapsed ? implicitWidth : Kirigami.Units.gridUnit * 12
+
+        // Becoming modal, the drawer closes and stops being collapsible, and Kirigami undoes neither
+        // when there is room again, so the sidebar would stay hidden after the window was narrow once
+        onModalChanged: {
+            if (!modal) {
+                collapsible = true;
+                drawerOpen = true;
+            }
+        }
 
         header: Kirigami.AbstractApplicationHeader {
             contentItem: Kirigami.Heading {

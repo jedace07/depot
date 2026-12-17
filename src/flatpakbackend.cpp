@@ -65,6 +65,23 @@ QList<Installation> readInstallations()
     return result;
 }
 
+/// A step running a flatpak command that asks for confirmation, such as install or uninstall, which
+/// goes ahead without asking. The usual way, -y, also stops flatpak from asking polkit for a password,
+/// so outside the user installation any change that needs one would be refused, as installing a
+/// bundle always does. There the task queue answers the questions instead
+TaskStep confirmedStep(const QString &subcommand, const QString &installation)
+{
+    TaskStep step;
+    step.command = Host::flatpak(subcommand, installation);
+    if (installation == QLatin1String("user")) {
+        step.command << QStringLiteral("-y");
+    } else {
+        step.answerPrompts = true;
+    }
+    step.progress = TaskStep::Progress::Flatpak;
+    return step;
+}
+
 QStringList lines(const QString &text)
 {
     return text.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
@@ -481,10 +498,9 @@ void FlatpakBackend::uninstall(const QStringList &keys, bool trashData)
     task.doneMessage = names.size() == 1 ? i18nc("@info", "Uninstalled %1", names.first()) : i18ncp("@info", "Uninstalled %1 package", "Uninstalled %1 packages", names.size());
 
     for (auto it = refsByInstallation.cbegin(); it != refsByInstallation.cend(); ++it) {
-        TaskStep step;
+        TaskStep step = confirmedStep(QStringLiteral("uninstall"), it.key());
         step.label = i18nc("@info:status", "Uninstalling from %1", installationName(it.key()));
-        step.command = Host::flatpak(QStringLiteral("uninstall"), it.key()) << QStringLiteral("-y") << it.value();
-        step.progress = TaskStep::Progress::Flatpak;
+        step.command << it.value();
         task.steps << step;
     }
 
@@ -524,10 +540,9 @@ void FlatpakBackend::uninstallUnused()
         if (!hasRuntimes) {
             continue;
         }
-        TaskStep step;
+        TaskStep step = confirmedStep(QStringLiteral("uninstall"), installation.id);
         step.label = i18nc("@info:status", "Removing unused runtimes from %1", installation.displayName);
-        step.command = Host::flatpak(QStringLiteral("uninstall"), installation.id) << QStringLiteral("--unused") << QStringLiteral("-y");
-        step.progress = TaskStep::Progress::Flatpak;
+        step.command << QStringLiteral("--unused");
         task.steps << step;
     }
     if (!task.steps.isEmpty()) {
@@ -591,11 +606,9 @@ void FlatpakBackend::changeVersion(const QString &key, const QString &commit, bo
         task.steps << unmask;
     }
 
-    TaskStep update;
+    TaskStep update = confirmedStep(QStringLiteral("update"), package->installation);
     update.label = i18nc("@info:status", "Downloading");
-    update.command = Host::flatpak(QStringLiteral("update"), package->installation)
-        << QStringLiteral("-y") << QStringLiteral("--commit=") + commit << package->fullRef();
-    update.progress = TaskStep::Progress::Flatpak;
+    update.command << QStringLiteral("--commit=") + commit << package->fullRef();
     task.steps << update;
 
     if (mask || package->isMasked) {
@@ -617,10 +630,9 @@ void FlatpakBackend::install(const QString &installation, const QString &remote,
                                   : i18ncp("@info:status", "Installing %1 package", "Installing %1 packages", refs.size());
     task.doneMessage = refs.size() == 1 ? i18nc("@info", "Installed %1", refs.first().section(QStringLiteral("//"), 0, 0))
                                         : i18ncp("@info", "Installed %1 package", "Installed %1 packages", refs.size());
-    TaskStep step;
+    TaskStep step = confirmedStep(QStringLiteral("install"), installation);
     step.label = i18nc("@info:status", "Installing");
-    step.command = Host::flatpak(QStringLiteral("install"), installation) << QStringLiteral("-y") << remote << refs;
-    step.progress = TaskStep::Progress::Flatpak;
+    step.command << remote << refs;
     task.steps << step;
     TaskQueue::instance()->enqueue(std::move(task));
 }
@@ -685,11 +697,9 @@ void FlatpakBackend::installFile(const QUrl &file, const QString &installation)
         }
     }
 
-    TaskStep step;
+    TaskStep step = confirmedStep(QStringLiteral("install"), installation);
     step.label = i18nc("@info:status", "Installing");
-    step.command = Host::flatpak(QStringLiteral("install"), installation)
-        << QStringLiteral("-y") << (kind == QLatin1String("ref") ? QStringLiteral("--from") : QStringLiteral("--bundle")) << source;
-    step.progress = TaskStep::Progress::Flatpak;
+    step.command << (kind == QLatin1String("ref") ? QStringLiteral("--from") : QStringLiteral("--bundle")) << source;
     task.steps << step;
     TaskQueue::instance()->enqueue(std::move(task));
 }
