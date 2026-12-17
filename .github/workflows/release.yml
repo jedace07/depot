@@ -46,7 +46,10 @@ jobs:
       - name: Build
         run: |
           flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak-builder --disable-rofiles-fuse --install-deps-from=flathub --force-clean \
+          # The image comes with the KDE runtime and SDK. Updating them inside the container fails
+          # with "Invalid cross-device link", so they are only installed when missing, never updated
+          flatpak install -y --noninteractive flathub org.kde.Platform//6.11 org.kde.Sdk//6.11
+          flatpak-builder --disable-rofiles-fuse --force-clean \
             --repo=flatpak-repo flatpak-build flatpak/$APP_ID.yml
 
       - name: Package
