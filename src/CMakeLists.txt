@@ -41,6 +41,11 @@ qt_add_qml_module(depot
         qml/ErrorDialog.qml
 )
 
+# Compile QML to byte code only. The C++ that qmlcachegen would otherwise generate from it calls Qt's
+# private API, which may change with every Qt minor version. Byte code from another Qt version is
+# ignored instead, and Qt compiles the embedded QML source
+set_property(TARGET depot APPEND PROPERTY QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")
+
 target_include_directories(depot PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_definitions(depot PRIVATE
     DEPOT_APP_ID="${APP_ID}"

@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.25)
 project(depot VERSION 0.1.2 LANGUAGES CXX)
 
 set(APP_ID "io.github.jedace07.Depot")
-set(QT_MIN_VERSION "6.8.0")
+set(QT_MIN_VERSION "6.10.0")
 set(KF_MIN_VERSION "6.12.0")
 
 find_package(ECM ${KF_MIN_VERSION} REQUIRED NO_MODULE)
