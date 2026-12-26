@@ -46,11 +46,17 @@ jobs:
       - name: Build
         run: |
           flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          # The image comes with the KDE runtime and SDK. Updating them inside the container fails
-          # with "Invalid cross-device link", so they are only installed when missing, never updated
-          flatpak install -y --noninteractive flathub org.kde.Platform//6.11 org.kde.Sdk//6.11
+          # The image only supplies flatpak-builder, as there is none for KDE 6.12 yet. Updating a
+          # runtime that comes with an image fails with "Invalid cross-device link", so runtimes are
+          # only installed when missing, never updated
+          flatpak install -y --noninteractive flathub org.kde.Platform//6.12 org.kde.Sdk//6.12
           flatpak-builder --disable-rofiles-fuse --force-clean \
             --repo=flatpak-repo flatpak-build flatpak/$APP_ID.yml
+          # Qt's private API may change with every minor version, which would tie Depot to one runtime
+          if grep -q Qt_6_PRIVATE_API flatpak-build/files/bin/depot; then
+            echo "::error::depot links Qt private API"
+            exit 1
+          fi
 
       - name: Package
         run: |

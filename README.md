@@ -20,11 +20,11 @@ flatpak install ./depot.flatpak
 For quicker iteration, build in the SDK and run with the app's permissions:
 
 ```sh
-flatpak run --filesystem=$PWD --command=bash org.kde.Sdk//6.11 -c "cmake -B build -G Ninja && cmake --build build"
+flatpak run --filesystem=$PWD --command=bash org.kde.Sdk//6.12 -c "cmake -B build -G Ninja && cmake --build build"
 flatpak run --filesystem=$PWD --talk-name=org.freedesktop.Flatpak \
     --filesystem=/var/lib/flatpak:ro --filesystem=~/.local/share/flatpak:ro \
     --filesystem=~/.var/app --filesystem=host-etc:ro \
-    --command=./build/bin/depot org.kde.Sdk//6.11
+    --command=./build/bin/depot org.kde.Sdk//6.12
 ```
 
 ## License
