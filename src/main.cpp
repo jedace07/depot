@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #include "depot-version.h"
-#include "flatpakbackend.h"
 
 #include <KAboutData>
 #include <KIconTheme>
@@ -50,12 +49,10 @@ int main(int argc, char *argv[])
     for (const QString &argument : parser.positionalArguments()) {
         files << QUrl::fromUserInput(argument, QDir::currentPath(), QUrl::AssumeLocalFile);
     }
-    if (!files.isEmpty()) {
-        FlatpakBackend::instance()->addPendingFiles(files);
-    }
 
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
+    engine.setInitialProperties({{QStringLiteral("filesToOpen"), QVariant::fromValue(files)}});
     engine.loadFromModule("io.github.jedace07.depot", "Main");
     if (engine.rootObjects().isEmpty()) {
         return 1;

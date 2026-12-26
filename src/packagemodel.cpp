@@ -131,13 +131,6 @@ const Package *PackageModel::findRef(const QString &ref, const QString &installa
     return fallback;
 }
 
-int PackageModel::appCount() const
-{
-    return int(std::count_if(m_packages.cbegin(), m_packages.cend(), [](const Package &p) {
-        return !p.isRuntime;
-    }));
-}
-
 QStringList PackageModel::installationsInUse() const
 {
     QStringList result;
@@ -147,11 +140,6 @@ QStringList PackageModel::installationsInUse() const
         }
     }
     return result;
-}
-
-int PackageModel::runtimeCount() const
-{
-    return int(m_packages.size()) - appCount();
 }
 
 QVariantMap PackageModel::toMap(const Package &package) const

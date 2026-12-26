@@ -8,21 +8,6 @@
 
 class PackageModel;
 
-/// Snapshots are zstd tarballs of an app's ~/.var/app folder, stored as
-/// <root>/<app id>/<unix time>_<version>.tar.zst next to a JSON file holding their name.
-/// This is the same layout Warehouse uses, so its snapshots are listed too.
-namespace Snapshots
-{
-/// Where Depot writes new snapshots
-QString root();
-/// Where Warehouse keeps its snapshots, readable since Depot can access ~/.var/app
-QString warehouseRoot();
-/// The number of snapshots per app id, across both roots
-QHash<QString, int> counts();
-/// Writes the JSON sidecar of a snapshot archive
-bool writeInfo(const QString &archivePath, const QString &name);
-}
-
 /// The snapshots of one app
 class SnapshotModel : public QAbstractListModel
 {

@@ -10,28 +10,10 @@ import org.kde.kitemmodels as KItemModels
 import io.github.jedace07.depot
 
 /// The data folders apps keep in ~/.var/app, split by whether the app is still installed
-Kirigami.ScrollablePage {
+SelectionPage {
     id: page
 
     readonly property bool showLeftovers: tabBar.currentIndex === 1
-    property bool selectionMode: false
-    property var selection: []
-
-    function toggle(path: string): void {
-        const next = selection.slice();
-        const index = next.indexOf(path);
-        if (index >= 0) {
-            next.splice(index, 1);
-        } else {
-            next.push(path);
-        }
-        selection = next;
-    }
-
-    function setSelectionMode(enabled: bool): void {
-        selectionMode = enabled;
-        selection = [];
-    }
 
     function allPaths(): var {
         const paths = [];
@@ -44,12 +26,8 @@ Kirigami.ScrollablePage {
     title: i18nc("@title:window", "User Data")
 
     actions: [
-        Kirigami.Action {
-            text: i18nc("@action:button", "Select")
-            icon.name: "edit-select"
-            checkable: true
-            checked: page.selectionMode
-            onToggled: page.setSelectionMode(checked)
+        SelectAction {
+            target: page
         },
         Kirigami.Action {
             text: i18nc("@action:button", "Refresh")
@@ -71,10 +49,10 @@ Kirigami.ScrollablePage {
 
                 QQC2.TabButton {
                     // Totals only show once every folder is measured, rather than visibly counting up
-                    text: Flatpak.userData.calculating ? i18nc("@title:tab user data of installed apps", "Installed Apps") : i18nc("@title:tab user data of installed apps, then total size", "Installed Apps (%1)", Flatpak.userData.formatSize(Flatpak.userData.activeSize))
+                    text: Flatpak.userData.calculating ? i18nc("@title:tab user data of installed apps", "Installed Apps") : i18nc("@title:tab user data of installed apps, then total size", "Installed Apps (%1)", Flatpak.formatSize(Flatpak.userData.activeSize))
                 }
                 QQC2.TabButton {
-                    text: Flatpak.userData.calculating ? i18nc("@title:tab user data of uninstalled apps", "Leftovers") : i18nc("@title:tab user data of uninstalled apps, then total size", "Leftovers (%1)", Flatpak.userData.formatSize(Flatpak.userData.leftoverSize))
+                    text: Flatpak.userData.calculating ? i18nc("@title:tab user data of uninstalled apps", "Leftovers") : i18nc("@title:tab user data of uninstalled apps, then total size", "Leftovers (%1)", Flatpak.formatSize(Flatpak.userData.leftoverSize))
                 }
             }
 
@@ -93,7 +71,7 @@ Kirigami.ScrollablePage {
 
         contentItem: RowLayout {
             QQC2.Label {
-                text: i18ncp("@info:status selected folders and their size", "%1 selected (%2)", "%1 selected (%2)", page.selection.length, Flatpak.userData.formatSize(Flatpak.userData.sizeOf(page.selection)))
+                text: i18ncp("@info:status selected folders and their size", "%1 selected (%2)", "%1 selected (%2)", page.selection.length, Flatpak.formatSize(Flatpak.userData.sizeOf(page.selection)))
                 Layout.fillWidth: true
             }
             QQC2.ToolButton {
@@ -151,7 +129,7 @@ Kirigami.ScrollablePage {
             required property string sizeText
             required property bool installed
 
-            readonly property bool selected: page.selection.indexOf(path) >= 0
+            readonly property bool selected: page.isSelected(path)
 
             width: ListView.view.width
             text: name

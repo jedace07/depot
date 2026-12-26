@@ -7,6 +7,9 @@ import io.github.jedace07.depot
 Kirigami.ApplicationWindow {
     id: root
 
+    /// Files passed on the command line
+    property list<url> filesToOpen
+
     title: i18nc("@title:window", "Depot")
     width: Kirigami.Units.gridUnit * 62
     height: Kirigami.Units.gridUnit * 40
@@ -45,6 +48,15 @@ Kirigami.ApplicationWindow {
         errorDialog.title = title;
         errorDialog.details = details;
         errorDialog.open();
+    }
+
+    /// Offers to install the files from the command line, one after another
+    function openNextFile(): void {
+        if (filesToOpen.length > 0) {
+            const next = filesToOpen[0];
+            filesToOpen = filesToOpen.slice(1);
+            openFile(next);
+        }
     }
 
     function openFile(url: url): void {
@@ -135,10 +147,7 @@ Kirigami.ApplicationWindow {
 
     Component.onCompleted: {
         packagesAction.trigger();
-        if (Flatpak.pendingFiles.length > 0) {
-            openFile(Flatpak.pendingFiles[0]);
-            Flatpak.clearPendingFiles();
-        }
+        openNextFile();
     }
 
     footer: TaskBar {}
@@ -173,5 +182,6 @@ Kirigami.ApplicationWindow {
 
     InstallFileDialog {
         id: installFileDialog
+        onClosed: root.openNextFile()
     }
 }

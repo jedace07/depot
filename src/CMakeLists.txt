@@ -18,10 +18,16 @@ qt_add_qml_module(depot
         snapshotmodel.h snapshotmodel.cpp
         searchmodel.h searchmodel.cpp
         taskqueue.h taskqueue.cpp
+        promptterminal.h promptterminal.cpp
+        snapshots.h snapshots.cpp
+        flatpakstate.h flatpakstate.cpp
         flatpakbackend.h flatpakbackend.cpp
     QML_FILES
         qml/Main.qml
         qml/AboutPage.qml
+        qml/SelectionPage.qml
+        qml/SelectAction.qml
+        qml/ClosePageAction.qml
         qml/PackagesPage.qml
         qml/PackageDelegate.qml
         qml/PackageIcon.qml

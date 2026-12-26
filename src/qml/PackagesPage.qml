@@ -2,16 +2,13 @@
 
 import QtQuick
 import QtQuick.Controls as QQC2
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import io.github.jedace07.depot
 
-Kirigami.ScrollablePage {
+SelectionPage {
     id: page
 
-    property bool selectionMode: false
-    property var selection: []
     /// The package whose details are open beside the list
     property string openKey
 
@@ -23,22 +20,6 @@ Kirigami.ScrollablePage {
         }
         applicationWindow().showPackage(key, page);
         openKey = key;
-    }
-
-    function toggle(key: string): void {
-        const next = selection.slice();
-        const index = next.indexOf(key);
-        if (index >= 0) {
-            next.splice(index, 1);
-        } else {
-            next.push(key);
-        }
-        selection = next;
-    }
-
-    function setSelectionMode(enabled: bool): void {
-        selectionMode = enabled;
-        selection = [];
     }
 
     title: i18nc("@title:window", "Packages")
@@ -117,12 +98,8 @@ Kirigami.ScrollablePage {
                 onTriggered: filterModel.sortMode = PackageFilterModel.SortBySize
             }
         },
-        Kirigami.Action {
-            text: i18nc("@action:button", "Select")
-            icon.name: "edit-select"
-            checkable: true
-            checked: page.selectionMode
-            onToggled: page.setSelectionMode(checked)
+        SelectAction {
+            target: page
         },
         Kirigami.Action {
             text: i18nc("@action:button", "Refresh")
@@ -262,7 +239,7 @@ Kirigami.ScrollablePage {
         delegate: PackageDelegate {
             width: ListView.view.width
             selectionMode: page.selectionMode
-            selected: page.selection.indexOf(key) >= 0
+            selected: page.isSelected(key)
             highlighted: !page.selectionMode && key === page.openKey
             onToggleSelected: page.toggle(key)
             onContextMenuRequested: {
@@ -410,12 +387,7 @@ Kirigami.ScrollablePage {
         }
     }
 
-    /// Lets other pages filter this list, e.g. to show the apps using a runtime
-    function filterByRuntime(runtime: string): void {
-        filterModel.resetFilters();
-        filterModel.runtime = runtime;
-    }
-
+    /// Lets other pages filter this list
     function filterByRemote(remote: string): void {
         filterModel.resetFilters();
         filterModel.remote = remote;

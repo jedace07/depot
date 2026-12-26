@@ -36,7 +36,7 @@ QString Package::keyFor(const QString &installation, const QString &fullRef)
 
 QString Package::dataPath() const
 {
-    return Host::userDataRoot() + QLatin1Char('/') + appId;
+    return Host::userDataPath(appId);
 }
 
 QString Package::listColumns()
@@ -44,14 +44,14 @@ QString Package::listColumns()
     return QStringLiteral("--columns=name,application,version,branch,arch,origin,installation,ref,size,options,runtime");
 }
 
-bool Package::parse(const QString &line, bool runtime, Package &out)
+std::optional<Package> Package::parse(const QString &line, bool runtime)
 {
     const QStringList columns = line.split(QLatin1Char('\t'));
     if (columns.size() < 10) {
-        return false;
+        return {};
     }
 
-    out = Package();
+    Package out;
     out.appId = column(columns, 1);
     out.name = column(columns, 0);
     if (out.name.isEmpty()) {
@@ -67,7 +67,7 @@ bool Package::parse(const QString &line, bool runtime, Package &out)
     out.runtime = column(columns, 10);
     out.isRuntime = runtime;
 
-    // Custom installations print as "Display Name (id)"
+    // Custom installations print as "system (id)"
     const QString installation = column(columns, 6);
     static const QRegularExpression custom(QStringLiteral(R"(\(([^()]+)\)\s*$)"));
     const auto match = custom.match(installation);
@@ -91,22 +91,25 @@ bool Package::parse(const QString &line, bool runtime, Package &out)
         out.eolReason = reason;
     }
 
-    return !out.appId.isEmpty() && !out.ref.isEmpty();
+    if (out.appId.isEmpty() || out.ref.isEmpty()) {
+        return {};
+    }
+    return out;
 }
 
 QString Remote::listColumns()
 {
-    return QStringLiteral("--columns=name,title,url,options,priority,comment,homepage");
+    return QStringLiteral("--columns=name,title,url,options,comment");
 }
 
-bool Remote::parse(const QString &line, const QString &installation, Remote &out)
+std::optional<Remote> Remote::parse(const QString &line, const QString &installation)
 {
     const QStringList columns = line.split(QLatin1Char('\t'));
     if (columns.size() < 4 || column(columns, 0).isEmpty()) {
-        return false;
+        return {};
     }
 
-    out = Remote();
+    Remote out;
     out.name = column(columns, 0);
     out.title = column(columns, 1);
     if (out.title.isEmpty()) {
@@ -116,14 +119,9 @@ bool Remote::parse(const QString &line, const QString &installation, Remote &out
     out.installation = installation;
     const QStringList options = column(columns, 3).split(QLatin1Char(','), Qt::SkipEmptyParts);
     out.disabled = options.contains(QLatin1String("disabled"));
-    out.noEnumerate = options.contains(QLatin1String("no-enumerate"));
     out.noGpgVerify = options.contains(QLatin1String("no-gpg-verify"));
-    bool ok = false;
-    const int priority = column(columns, 4).toInt(&ok);
-    out.priority = ok ? priority : 1;
-    out.comment = column(columns, 5);
-    out.homepage = column(columns, 6);
-    return true;
+    out.comment = column(columns, 4);
+    return out;
 }
 
 bool patternMatches(const QString &pattern, const Package &package)

@@ -2,18 +2,16 @@
 
 #pragma once
 
-#include "host.h"
-
 #include <QObject>
 #include <QPointer>
 #include <QQmlEngine>
 #include <QQueue>
+#include <QStringList>
 #include <QTimer>
 
 #include <functional>
 
 class QProcess;
-class QSocketNotifier;
 
 /// One unit of work in a task: either a command, or a function run on a worker thread
 struct TaskStep {
@@ -25,28 +23,27 @@ struct TaskStep {
         Path,
     };
 
-    QString label;
-    QStringList command;
+    QString label = {};
+    QStringList command = {};
     bool onHost = true;
-    Host::Environment env;
     Progress progress = Progress::None;
     /// Runs the command on a terminal and answers yes to the flatpak CLI's questions, as -y does.
     /// Unlike -y, this lets flatpak ask polkit for a password when a change needs one
     bool answerPrompts = false;
-    QString progressPath;
+    QString progressPath = {};
     qint64 expectedSize = 0;
     /// Runs instead of a command when set, returning an error message or an empty string
-    std::function<QString()> work;
+    std::function<QString()> work = {};
 };
 
 struct Task {
-    QString title;
-    QString doneMessage;
-    QList<TaskStep> steps;
+    QString title = {};
+    QString doneMessage = {};
+    QList<TaskStep> steps = {};
     /// Cleans up after a failed or cancelled task, on a worker thread
-    std::function<void()> cleanup;
+    std::function<void()> cleanup = {};
     /// Runs on the main thread once the task is over
-    std::function<void(bool success)> finished;
+    std::function<void(bool success)> finished = {};
     bool reloadAfter = true;
 };
 
@@ -113,8 +110,7 @@ private:
     void stepDone(const QString &error);
     void finish(bool success, const QString &error);
     void handleOutput(const QByteArray &bytes);
-    void readTerminal();
-    void closeTerminal();
+    void handleErrorOutput(const QByteArray &bytes);
     void setStepProgress(double fraction, const QString &detail = {});
     void pollPath();
 
@@ -126,10 +122,6 @@ private:
     QPointer<QProcess> m_process;
     QString m_errorOutput;
     QByteArray m_lineBuffer;
-    /// The pseudo-terminal a step that answers prompts runs on, and the end of its output so far
-    int m_terminal = -1;
-    QPointer<QSocketNotifier> m_terminalNotifier;
-    QByteArray m_terminalTail;
     QString m_detail;
     double m_progress = -1;
     QTimer m_pollTimer;

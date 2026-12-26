@@ -21,13 +21,8 @@ Kirigami.ScrollablePage {
     title: i18nc("@title:window snapshots of an app", "Snapshots of %1", appName)
 
     actions: [
-        Kirigami.Action {
-            // Side by side columns have no back button, so detail pages close themselves
-            text: i18nc("@action:button close this page", "Close")
-            icon.name: "window-close"
-            displayHint: Kirigami.DisplayHint.IconOnly
-            visible: applicationWindow().pageStack.wideMode
-            onTriggered: applicationWindow().closePage(page)
+        ClosePageAction {
+            target: page
         },
         Kirigami.Action {
             text: i18nc("@action:button", "New Snapshot…")

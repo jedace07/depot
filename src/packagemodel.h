@@ -14,8 +14,6 @@ class PackageModel : public QAbstractListModel
     QML_ELEMENT
     QML_UNCREATABLE("Provided by Flatpak.packages")
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
-    Q_PROPERTY(int appCount READ appCount NOTIFY countChanged)
-    Q_PROPERTY(int runtimeCount READ runtimeCount NOTIFY countChanged)
     /// The installations that hold at least one package, so the UI only names installations when it matters
     Q_PROPERTY(QStringList installationsInUse READ installationsInUse NOTIFY countChanged)
 
@@ -62,9 +60,7 @@ public:
     /// Finds a package by ref (id/arch/branch, or with a kind prefix), preferring the given installation
     const Package *findRef(const QString &ref, const QString &installation = {}) const;
 
-    int appCount() const;
     QStringList installationsInUse() const;
-    int runtimeCount() const;
 
     /// Every role of the package with this key, or an empty map when it is no longer installed
     Q_INVOKABLE QVariantMap get(const QString &key) const;

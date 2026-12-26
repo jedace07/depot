@@ -4,66 +4,10 @@
 
 #include "host.h"
 #include "packagemodel.h"
+#include "snapshots.h"
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QStandardPaths>
-
-namespace Snapshots
-{
-QString root()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/snapshots");
-}
-
-QString warehouseRoot()
-{
-    return Host::userDataRoot() + QStringLiteral("/io.github.flattool.Warehouse/data/Snapshots");
-}
-
-static QString infoPath(const QString &archivePath)
-{
-    QString path = archivePath;
-    path.chop(int(qstrlen(".tar.zst")));
-    return path + QStringLiteral(".json");
-}
-
-static QStringList archives(const QString &folder)
-{
-    return QDir(folder).entryList({QStringLiteral("*.tar.zst")}, QDir::Files, QDir::Name);
-}
-
-QHash<QString, int> counts()
-{
-    QHash<QString, int> result;
-    for (const QString &base : {root(), warehouseRoot()}) {
-        const QDir dir(base);
-        for (const QString &appId : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-            const auto found = int(archives(dir.filePath(appId)).size());
-            if (found > 0) {
-                result[appId] += found;
-            }
-        }
-    }
-    return result;
-}
-
-bool writeInfo(const QString &archivePath, const QString &name)
-{
-    QFile file(infoPath(archivePath));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    const QJsonObject info{
-        {QStringLiteral("snapshot_version"), 1},
-        {QStringLiteral("name"), name},
-    };
-    return file.write(QJsonDocument(info).toJson()) > 0;
-}
-}
 
 int SnapshotModel::rowCount(const QModelIndex &parent) const
 {
@@ -133,16 +77,12 @@ void SnapshotModel::reload()
                 entry.size = QFileInfo(entry.path).size();
 
                 // File names are <unix time>_<version>.tar.zst
-                const QString stem = file.chopped(int(qstrlen(".tar.zst")));
+                const QString stem = file.chopped(Snapshots::ArchiveSuffix.size());
                 bool ok = false;
                 const qint64 epoch = stem.section(QLatin1Char('_'), 0, 0).toLongLong(&ok);
                 entry.date = ok ? QDateTime::fromSecsSinceEpoch(epoch) : QFileInfo(entry.path).birthTime();
                 entry.version = stem.section(QLatin1Char('_'), 1);
-
-                QFile info(Snapshots::infoPath(entry.path));
-                if (info.open(QIODevice::ReadOnly)) {
-                    entry.name = QJsonDocument::fromJson(info.readAll()).object().value(QLatin1String("name")).toString();
-                }
+                entry.name = Snapshots::readName(entry.path);
                 entries << entry;
             }
         }
@@ -160,7 +100,7 @@ void SnapshotModel::reload()
 
 bool SnapshotModel::rename(const QString &archivePath, const QString &name)
 {
-    if (!Snapshots::writeInfo(archivePath, name)) {
+    if (!Snapshots::writeName(archivePath, name)) {
         return false;
     }
     for (qsizetype row = 0; row < m_entries.size(); ++row) {
@@ -243,7 +183,7 @@ void SnapshotAppsModel::reload(const PackageModel &packages)
             Entry entry;
             entry.appId = it.key();
             entry.name = it.key();
-            entry.hasData = QFileInfo::exists(Host::userDataRoot() + QLatin1Char('/') + it.key());
+            entry.hasData = QFileInfo::exists(Host::userDataPath(it.key()));
             byId.insert(it.key(), entry);
         }
     }
@@ -272,7 +212,7 @@ void SnapshotAppsModel::refreshCounts()
     for (qsizetype row = 0; row < m_entries.size(); ++row) {
         Entry &entry = m_entries[row];
         const int count = counts.value(entry.appId);
-        const bool hasData = QFileInfo::exists(Host::userDataRoot() + QLatin1Char('/') + entry.appId);
+        const bool hasData = QFileInfo::exists(Host::userDataPath(entry.appId));
         if (entry.snapshots != count || entry.hasData != hasData) {
             entry.snapshots = count;
             entry.hasData = hasData;

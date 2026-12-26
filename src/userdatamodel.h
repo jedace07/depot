@@ -17,8 +17,6 @@ class UserDataModel : public QAbstractListModel
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(qint64 activeSize READ activeSize NOTIFY sizesChanged)
     Q_PROPERTY(qint64 leftoverSize READ leftoverSize NOTIFY sizesChanged)
-    Q_PROPERTY(int activeCount READ activeCount NOTIFY countChanged)
-    Q_PROPERTY(int leftoverCount READ leftoverCount NOTIFY countChanged)
     Q_PROPERTY(bool calculating READ calculating NOTIFY sizesChanged)
 
 public:
@@ -48,8 +46,6 @@ public:
 
     qint64 activeSize() const;
     qint64 leftoverSize() const;
-    int activeCount() const;
-    int leftoverCount() const;
     /// Whether some folder has no size yet, so totals would still grow
     bool calculating() const
     {
@@ -57,7 +53,6 @@ public:
     }
 
     Q_INVOKABLE qint64 sizeOf(const QStringList &paths) const;
-    Q_INVOKABLE QString formatSize(qint64 bytes) const;
 
 Q_SIGNALS:
     void countChanged();

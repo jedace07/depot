@@ -30,9 +30,9 @@ QString Result::errorText() const
         return text;
     }
     if (crashed) {
-        return QStringLiteral("The process stopped unexpectedly");
+        return i18nc("@info", "The process stopped unexpectedly");
     }
-    return QStringLiteral("The process exited with code %1").arg(exitCode);
+    return i18nc("@info", "The process exited with code %1", exitCode);
 }
 
 bool isSandboxed()
@@ -67,10 +67,10 @@ void prepare(QProcess &process, const QStringList &command, const Environment &e
     process.setArguments(command.mid(1));
 }
 
-Result run(const QStringList &command, const Environment &env, bool onHost, int timeoutMs)
+Result run(const QStringList &command, const Environment &env)
 {
     QProcess process;
-    prepare(process, command, env, onHost);
+    prepare(process, command, env);
     process.start();
 
     Result result;
@@ -79,12 +79,7 @@ Result run(const QStringList &command, const Environment &env, bool onHost, int 
         return result;
     }
     process.closeWriteChannel();
-    if (!process.waitForFinished(timeoutMs)) {
-        process.kill();
-        process.waitForFinished();
-        result.err = QStringLiteral("Timed out waiting for %1").arg(command.join(QLatin1Char(' ')));
-        return result;
-    }
+    process.waitForFinished(-1);
 
     result.exitCode = process.exitCode();
     result.crashed = process.exitStatus() == QProcess::CrashExit;
@@ -202,9 +197,19 @@ QString trash(const QStringList &paths)
     return errors.join(QLatin1Char('\n'));
 }
 
+QStringList lines(const QString &output)
+{
+    return output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+}
+
 QString userDataRoot()
 {
     return QDir::homePath() + QStringLiteral("/.var/app");
+}
+
+QString userDataPath(const QString &appId)
+{
+    return userDataRoot() + QLatin1Char('/') + appId;
 }
 
 qint64 diskUsage(const QString &path)

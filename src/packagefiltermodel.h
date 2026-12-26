@@ -67,7 +67,8 @@ protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
 private:
-    void changed();
+    template<typename T>
+    void setFilter(T &filter, const T &value);
 
     QString m_searchText;
     bool m_showApps = true;

@@ -26,14 +26,8 @@ QVariant RemoteModel::data(const QModelIndex &index, int role) const
         return r.installation;
     case CommentRole:
         return r.comment;
-    case HomepageRole:
-        return r.homepage;
-    case PriorityRole:
-        return r.priority;
     case DisabledRole:
         return r.disabled;
-    case NoEnumerateRole:
-        return r.noEnumerate;
     case NoGpgVerifyRole:
         return r.noGpgVerify;
     case PackagesRole:
@@ -50,10 +44,7 @@ QHash<int, QByteArray> RemoteModel::roleNames() const
         {UrlRole, "url"},
         {InstallationRole, "installation"},
         {CommentRole, "comment"},
-        {HomepageRole, "homepage"},
-        {PriorityRole, "priority"},
         {DisabledRole, "disabled"},
-        {NoEnumerateRole, "noEnumerate"},
         {NoGpgVerifyRole, "noGpgVerify"},
         {PackagesRole, "packages"},
     };

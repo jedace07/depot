@@ -17,15 +17,50 @@ Kirigami.Dialog {
     readonly property bool nameTaken: Flatpak.remotes.contains(installationCombo.installation, nameField.text)
     readonly property bool locationValid: locationField.text.trim().length > 0
 
+    /// Well known remotes to pick from
+    readonly property var popularRemotes: [
+        {
+            name: "flathub",
+            title: "Flathub",
+            url: "https://dl.flathub.org/repo/flathub.flatpakrepo",
+            description: i18nc("@info", "Central repository of Flatpak applications")
+        },
+        {
+            name: "flathub-beta",
+            title: "Flathub Beta",
+            url: "https://flathub.org/beta-repo/flathub-beta.flatpakrepo",
+            description: i18nc("@info", "Beta builds of Flatpak applications")
+        },
+        {
+            name: "fedora",
+            title: "Fedora",
+            url: "oci+https://registry.fedoraproject.org",
+            description: i18nc("@info", "Flatpaks packaged by Fedora Linux")
+        },
+        {
+            name: "appcenter",
+            title: "AppCenter",
+            url: "https://flatpak.elementary.io/repo.flatpakrepo",
+            description: i18nc("@info", "The open source, pay-what-you-want app store from elementary")
+        },
+        {
+            name: "gnome-nightly",
+            title: "GNOME Nightly",
+            url: "https://nightly.gnome.org/gnome-nightly.flatpakrepo",
+            description: i18nc("@info", "The latest beta GNOME apps and runtimes")
+        },
+        {
+            name: "webkit-sdk",
+            title: "WebKit Developer SDK",
+            url: "https://software.igalia.com/flatpak-refs/webkit-sdk.flatpakrepo",
+            description: i18nc("@info", "Central repository of the WebKit Developer and Runtime SDK")
+        }
+    ]
+
     function fill(name: string, title: string, location: string): void {
         nameField.text = name;
         titleField.text = title;
         locationField.text = location;
-    }
-
-    function nameFromFile(url: url): string {
-        const file = Flatpak.fileName(url).replace(/\.flatpakrepo$/i, "");
-        return file.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[^A-Za-z0-9]+/, "");
     }
 
     title: i18nc("@title:dialog", "Add Remote")
@@ -70,7 +105,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
 
             Repeater {
-                model: Flatpak.popularRemotes()
+                model: dialog.popularRemotes
 
                 delegate: Delegates.RoundedItemDelegate {
                     id: popular
@@ -157,7 +192,7 @@ Kirigami.Dialog {
         onAccepted: {
             locationField.text = selectedFile.toString();
             if (nameField.text.length === 0) {
-                nameField.text = dialog.nameFromFile(selectedFile);
+                nameField.text = Flatpak.remoteNameFor(selectedFile);
             }
         }
     }
