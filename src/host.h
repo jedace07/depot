@@ -16,8 +16,8 @@ using Environment = QMap<QString, QString>;
 struct Result {
     int exitCode = -1;
     bool crashed = false;
-    QString out;
-    QString err;
+    QString out = {};
+    QString err = {};
 
     bool ok() const
     {
@@ -33,8 +33,8 @@ bool isSandboxed();
 /// Prepares a process that runs `command` on the host, or locally when `onHost` is false
 void prepare(QProcess &process, const QStringList &command, const Environment &env = {}, bool onHost = true);
 
-/// Runs a command to completion, blocking the calling thread; meant for worker threads
-Result run(const QStringList &command, const Environment &env = {}, bool onHost = true, int timeoutMs = -1);
+/// Runs a host command to completion, blocking the calling thread; meant for worker threads
+Result run(const QStringList &command, const Environment &env = {});
 
 /// Runs a host command without waiting for it
 bool startDetached(const QStringList &command);
@@ -54,8 +54,14 @@ QString hostPath(const QString &path);
 /// skipped, and the result holds one line per path that could not be trashed
 QString trash(const QStringList &paths);
 
+/// The lines of a command's output, without empty ones
+QStringList lines(const QString &output);
+
 /// Root folder holding per app user data, ~/.var/app
 QString userDataRoot();
+
+/// The folder in it that holds the user data of one app
+QString userDataPath(const QString &appId);
 
 /// The total size of a file or folder, without following symlinks
 qint64 diskUsage(const QString &path);

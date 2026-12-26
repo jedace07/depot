@@ -17,75 +17,56 @@ PackageFilterModel::PackageFilterModel(QObject *parent)
     connect(this, &QAbstractItemModel::layoutChanged, this, &PackageFilterModel::countChanged);
 }
 
-void PackageFilterModel::changed()
+template<typename T>
+void PackageFilterModel::setFilter(T &filter, const T &value)
 {
+    if (filter == value) {
+        return;
+    }
     beginFilterChange();
+    filter = value;
     endFilterChange(Direction::Rows);
     Q_EMIT filtersChanged();
 }
 
 void PackageFilterModel::setSearchText(const QString &text)
 {
-    if (m_searchText != text) {
-        m_searchText = text;
-        changed();
-    }
+    setFilter(m_searchText, text);
 }
 
 void PackageFilterModel::setShowApps(bool show)
 {
-    if (m_showApps != show) {
-        m_showApps = show;
-        changed();
-    }
+    setFilter(m_showApps, show);
 }
 
 void PackageFilterModel::setShowRuntimes(bool show)
 {
-    if (m_showRuntimes != show) {
-        m_showRuntimes = show;
-        changed();
-    }
+    setFilter(m_showRuntimes, show);
 }
 
 void PackageFilterModel::setInstallation(const QString &installation)
 {
-    if (m_installation != installation) {
-        m_installation = installation;
-        changed();
-    }
+    setFilter(m_installation, installation);
 }
 
 void PackageFilterModel::setRemote(const QString &remote)
 {
-    if (m_remote != remote) {
-        m_remote = remote;
-        changed();
-    }
+    setFilter(m_remote, remote);
 }
 
 void PackageFilterModel::setRuntime(const QString &runtime)
 {
-    if (m_runtime != runtime) {
-        m_runtime = runtime;
-        changed();
-    }
+    setFilter(m_runtime, runtime);
 }
 
 void PackageFilterModel::setEolOnly(bool only)
 {
-    if (m_eolOnly != only) {
-        m_eolOnly = only;
-        changed();
-    }
+    setFilter(m_eolOnly, only);
 }
 
 void PackageFilterModel::setMaskedOnly(bool only)
 {
-    if (m_maskedOnly != only) {
-        m_maskedOnly = only;
-        changed();
-    }
+    setFilter(m_maskedOnly, only);
 }
 
 void PackageFilterModel::setSortMode(SortMode mode)
@@ -104,6 +85,7 @@ bool PackageFilterModel::isFiltered() const
 
 void PackageFilterModel::resetFilters()
 {
+    beginFilterChange();
     m_showApps = true;
     m_showRuntimes = true;
     m_installation.clear();
@@ -111,7 +93,8 @@ void PackageFilterModel::resetFilters()
     m_runtime.clear();
     m_eolOnly = false;
     m_maskedOnly = false;
-    changed();
+    endFilterChange(Direction::Rows);
+    Q_EMIT filtersChanged();
 }
 
 QString PackageFilterModel::keyAt(int row) const

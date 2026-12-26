@@ -23,7 +23,7 @@ For quicker iteration, build in the SDK and run with the app's permissions:
 flatpak run --filesystem=$PWD --command=bash org.kde.Sdk//6.12 -c "cmake -B build -G Ninja && cmake --build build"
 flatpak run --filesystem=$PWD --talk-name=org.freedesktop.Flatpak \
     --filesystem=/var/lib/flatpak:ro --filesystem=~/.local/share/flatpak:ro \
-    --filesystem=~/.var/app --filesystem=host-etc:ro \
+    --filesystem=~/.var/app \
     --command=./build/bin/depot org.kde.Sdk//6.12
 ```
 

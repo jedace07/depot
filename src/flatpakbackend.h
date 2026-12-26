@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "package.h"
+#include "flatpakstate.h"
 #include "packagemodel.h"
 #include "remotemodel.h"
 #include "snapshotmodel.h"
@@ -30,11 +30,17 @@ class FlatpakBackend : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(bool everLoaded READ everLoaded NOTIFY loadingChanged)
     Q_PROPERTY(QString loadError READ loadError NOTIFY loadingChanged)
-    Q_PROPERTY(bool sandboxed READ sandboxed CONSTANT)
     Q_PROPERTY(QString snapshotsFolder READ snapshotsFolder CONSTANT)
-    Q_PROPERTY(QList<QUrl> pendingFiles READ pendingFiles NOTIFY pendingFilesChanged)
 
 public:
+    enum FileKind {
+        UnknownFile,
+        BundleFile,
+        RefFile,
+        RepoFile,
+    };
+    Q_ENUM(FileKind)
+
     static FlatpakBackend *instance();
     static FlatpakBackend *create(QQmlEngine *engine, QJSEngine *);
 
@@ -68,16 +74,7 @@ public:
     {
         return m_loadError;
     }
-    bool sandboxed() const;
     QString snapshotsFolder() const;
-    QList<QUrl> pendingFiles() const
-    {
-        return m_pendingFiles;
-    }
-
-    /// Files passed on the command line, which the UI offers to install
-    void addPendingFiles(const QList<QUrl> &files);
-    Q_INVOKABLE void clearPendingFiles();
 
     /// Reloads every installation; `remeasure` also measures all user data again, for a manual refresh
     Q_INVOKABLE void reload(bool remeasure = false);
@@ -103,8 +100,6 @@ public:
     Q_INVOKABLE void addRemote(const QString &installation, const QString &name, const QString &title, const QString &location);
     Q_INVOKABLE void removeRemote(const QString &installation, const QString &name);
     Q_INVOKABLE void setRemoteEnabled(const QString &installation, const QString &name, bool enabled);
-    /// Well known remotes for the add remote dialog
-    Q_INVOKABLE QVariantList popularRemotes() const;
 
     // User data and snapshots
     Q_INVOKABLE void trashUserData(const QStringList &paths);
@@ -115,10 +110,11 @@ public:
     // Helpers
     Q_INVOKABLE QString installationName(const QString &installation) const;
     Q_INVOKABLE QString formatSize(qint64 bytes) const;
-    Q_INVOKABLE QString fileKind(const QUrl &file) const;
+    Q_INVOKABLE FlatpakBackend::FileKind fileKind(const QUrl &file) const;
     Q_INVOKABLE QString fileName(const QUrl &file) const;
+    /// A valid name for the remote a .flatpakrepo file describes
+    Q_INVOKABLE QString remoteNameFor(const QUrl &file) const;
     Q_INVOKABLE void openFolder(const QString &path) const;
-    Q_INVOKABLE void openUrl(const QUrl &url) const;
     Q_INVOKABLE void copyToClipboard(const QString &text) const;
     Q_INVOKABLE bool exists(const QString &path) const;
     Q_INVOKABLE QString dataPathFor(const QString &appId) const;
@@ -127,21 +123,13 @@ Q_SIGNALS:
     void loadingChanged();
     void loaded();
     void installationsChanged();
-    void pendingFilesChanged();
     /// Snapshots were created, applied or trashed
     void snapshotsChanged();
 
 private:
     explicit FlatpakBackend(QObject *parent = nullptr);
 
-    struct LoadResult {
-        QList<Installation> installations;
-        QList<Package> packages;
-        QList<Remote> remotes;
-        QString error;
-    };
-    static LoadResult load();
-    void applyLoad(LoadResult result);
+    void apply(FlatpakState state);
     void watchInstallations();
     void callBack(const QJSValue &callback, const QVariant &value);
 
@@ -153,7 +141,6 @@ private:
     QFileSystemWatcher m_watcher;
     QTimer m_changeTimer;
     QJSEngine *m_engine = nullptr;
-    QList<QUrl> m_pendingFiles;
     bool m_loading = false;
     bool m_reloadQueued = false;
     bool m_remeasure = false;

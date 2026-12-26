@@ -10,39 +10,17 @@ import org.kde.kitemmodels as KItemModels
 import io.github.jedace07.depot
 
 /// Apps whose user data can be snapshotted, or that have snapshots to restore
-Kirigami.ScrollablePage {
+SelectionPage {
     id: page
 
-    property bool selectionMode: false
-    property var selection: []
     /// The app whose snapshots are open beside the list
     property string openAppId
-
-    function toggle(appId: string): void {
-        const next = selection.slice();
-        const index = next.indexOf(appId);
-        if (index >= 0) {
-            next.splice(index, 1);
-        } else {
-            next.push(appId);
-        }
-        selection = next;
-    }
-
-    function setSelectionMode(enabled: bool): void {
-        selectionMode = enabled;
-        selection = [];
-    }
 
     title: i18nc("@title:window", "Snapshots")
 
     actions: [
-        Kirigami.Action {
-            text: i18nc("@action:button", "Select")
-            icon.name: "edit-select"
-            checkable: true
-            checked: page.selectionMode
-            onToggled: page.setSelectionMode(checked)
+        SelectAction {
+            target: page
         },
         Kirigami.Action {
             text: i18nc("@action:button", "Open Snapshots Folder")
@@ -117,7 +95,7 @@ Kirigami.ScrollablePage {
             required property bool hasData
             required property int snapshotCount
 
-            readonly property bool selected: page.selection.indexOf(appId) >= 0
+            readonly property bool selected: page.isSelected(appId)
 
             width: ListView.view.width
             text: name

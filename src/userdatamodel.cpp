@@ -167,18 +167,6 @@ qint64 UserDataModel::leftoverSize() const
     return total(false);
 }
 
-int UserDataModel::activeCount() const
-{
-    return int(std::count_if(m_entries.cbegin(), m_entries.cend(), [](const Entry &e) {
-        return !e.installations.isEmpty();
-    }));
-}
-
-int UserDataModel::leftoverCount() const
-{
-    return int(m_entries.size()) - activeCount();
-}
-
 qint64 UserDataModel::sizeOf(const QStringList &paths) const
 {
     qint64 sum = 0;
@@ -188,9 +176,4 @@ qint64 UserDataModel::sizeOf(const QStringList &paths) const
         }
     }
     return sum;
-}
-
-QString UserDataModel::formatSize(qint64 bytes) const
-{
-    return Host::formatSize(bytes);
 }

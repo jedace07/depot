@@ -22,10 +22,7 @@ public:
         UrlRole,
         InstallationRole,
         CommentRole,
-        HomepageRole,
-        PriorityRole,
         DisabledRole,
-        NoEnumerateRole,
         NoGpgVerifyRole,
         PackagesRole,
     };

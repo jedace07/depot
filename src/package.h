@@ -3,9 +3,10 @@
 #pragma once
 
 #include <QList>
-#include <QMetaType>
 #include <QString>
 #include <QStringList>
+
+#include <optional>
 
 /// A Flatpak installation, such as "user", "system", or a custom one from installations.d
 struct Installation {
@@ -42,7 +43,7 @@ struct Package {
     QString dataPath() const;
 
     /// Parses one tab separated line of `flatpak list --columns=…`, see Package::listColumns
-    static bool parse(const QString &line, bool runtime, Package &out);
+    static std::optional<Package> parse(const QString &line, bool runtime);
     static QString listColumns();
     static QString keyFor(const QString &installation, const QString &fullRef);
 };
@@ -54,15 +55,12 @@ struct Remote {
     QString url;
     QString installation;
     QString comment;
-    QString homepage;
-    int priority = 1;
     bool disabled = false;
-    bool noEnumerate = false;
     bool noGpgVerify = false;
     int packages = 0; // How many installed packages come from this remote
 
     static QString listColumns();
-    static bool parse(const QString &line, const QString &installation, Remote &out);
+    static std::optional<Remote> parse(const QString &line, const QString &installation);
 };
 
 /// Matches a `flatpak mask` or `flatpak pin` pattern against a package
@@ -70,5 +68,3 @@ bool patternMatches(const QString &pattern, const Package &package);
 
 /// Finds the icon an app exports, returned as a file URL, or empty for none
 QString exportedIcon(const QString &appId, const QList<Installation> &installations);
-
-Q_DECLARE_METATYPE(Package)
