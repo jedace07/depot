@@ -32,10 +32,10 @@ Kirigami.Dialog {
             description: i18nc("@info", "Beta builds of Flatpak applications")
         },
         {
-            name: "fedora",
-            title: "Fedora",
-            url: "oci+https://registry.fedoraproject.org",
-            description: i18nc("@info", "Flatpaks packaged by Fedora Linux")
+            name: "flatpark",
+            title: "FlatPark",
+            url: "https://dl.flatpark.org/flatpark.flatpakrepo",
+            description: i18nc("@info", "Yet another Flatpak hub — AI-assisted welcome")
         },
         {
             name: "appcenter",
